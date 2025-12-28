@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>خلفيات أنمي</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+  --bg:#0b1220;
+  --card:#111a2e;
+  --glass:rgba(20,30,60,.55);
+  --blue:#4fc3f7;
+  --green:#2ecc71;
+  --yellow:#f1c40f;
+}
+*{box-sizing:border-box;font-family:Tahoma}
+body{
+  margin:0;
+  background:linear-gradient(135deg,#050a18,#0c1a3a);
+  color:#fff;
+  overflow:hidden;
+}
+
+/* ---------- Splash ---------- */
+#splash{
+  position:fixed; inset:0;
+  background:linear-gradient(135deg,#020617,#0a1b40);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  z-index:9999;
+}
+#splash h1{
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(1.05)}
+}
+
+/* ---------- Header ---------- */
+header{
+  height:55px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 12px;
+  background:rgba(0,0,0,.4);
+  backdrop-filter:blur(10px);
+}
+header button{
+  background:none;
+  border:none;
+  color:#fff;
+  font-size:22px;
+}
+
+/* ---------- Drawer ---------- */
+#drawer{
+  position:fixed;
+  top:55px;
+  right:-260px;
+  width:240px;
+  height:auto;
+  background:var(--glass);
+  backdrop-filter:blur(12px);
+  border-radius:16px 0 0 16px;
+  padding:10px;
+  transition:.4s;
+  z-index:1000;
+}
+#drawer.show{right:0}
+#drawer button{
+  width:100%;
+  margin:6px 0;
+  padding:10px;
+  border:none;
+  border-radius:12px;
+  background:rgba(255,255,255,.1);
+  color:#fff;
+  font-size:16px;
+}
+#drawer small{
+  display:block;
+  text-align:center;
+  margin-top:10px;
+  opacity:.8;
+}
+
+/* ---------- Pages ---------- */
+.page{
+  position:absolute;
+  top:55px; left:0; right:0; bottom:0;
+  overflow:auto;
+  padding:12px;
+  display:none;
+}
+.page.active{display:block}
+
+/* ---------- Cards ---------- */
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+  gap:12px;
+}
+.card{
+  background:var(--card);
+  border-radius:16px;
+  overflow:hidden;
+  animation:fadeIn .6s ease;
+}
+@keyframes fadeIn{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1;transform:none}
+}
+.card img{
+  width:100%;
+  height:180px;
+  object-fit:cover;
+}
+.card .actions{
+  display:flex;
+}
+.card button{
+  flex:1;
+  border:none;
+  padding:8px;
+  color:#fff;
+}
+.save{background:var(--green)}
+.view{background:var(--blue)}
+.star{background:var(--yellow); color:#000}
+
+/* ---------- Modal ---------- */
+#viewer{
+  position:fixed; inset:0;
+  background:rgba(0,0,0,.85);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  z-index:2000;
+}
+#viewer img{
+  max-width:90%;
+  max-height:90%;
+  border-radius:12px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- Splash -->
+<div id="splash">
+  <h1>خلفيات أنمي</h1>
+  <p>تطوير: خميس مراد</p>
+</div>
+
+<header>
+  <button onclick="toggleDrawer()">☰</button>
+  <div>خلفيات أنمي</div>
+  <button onclick="openFav()">⭐</button>
+</header>
+
+<!-- Drawer -->
+<div id="drawer">
+  <button onclick="goHome()">🏠 الرئيسية</button>
+  <button onclick="openFav()">⭐ المفضلة</button>
+  <button onclick="toggleDrawer()">❌ إغلاق</button>
+  <small>
+    المطور: خميس مراد<br>
+    <a href="https://wa.me/967000000000" style="color:#4fc3f7">واتساب</a>
+  </small>
+</div>
+
+<!-- Home -->
+<div id="home" class="page active">
+  <div class="grid" id="images"></div>
+</div>
+
+<!-- Favorites -->
+<div id="fav" class="page">
+  <h3>⭐ المفضلة</h3>
+  <div class="grid" id="favImages"></div>
+</div>
+
+<!-- Viewer -->
+<div id="viewer" onclick="this.style.display='none'">
+  <img id="viewerImg">
+</div>
+
+<script>
+/* ---------- API ---------- */
+const API_KEY = "upGS3EQg_N78D0iWMSLKIj9UGlw3IgXZ9ae2Oyqksv8";
+const API_URL = "https://api.unsplash.com/photos/random?count=10&query=anime&client_id="+API_KEY;
+
+/* ---------- State ---------- */
+let favs = JSON.parse(localStorage.getItem("favs")||"[]");
+
+/* ---------- Splash ---------- */
+setTimeout(()=>{
+  document.getElementById("splash").style.display="none";
+},1500);
+
+/* ---------- Drawer ---------- */
+function toggleDrawer(){
+  document.getElementById("drawer").classList.toggle("show");
+}
+function goHome(){
+  showPage("home");
+  toggleDrawer();
+}
+
+/* ---------- Pages ---------- */
+function showPage(id){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+/* ---------- Load Images ---------- */
+fetch(API_URL)
+.then(r=>r.json())
+.then(data=>{
+  const box=document.getElementById("images");
+  data.forEach(img=>{
+    box.innerHTML+=cardHTML(img.urls.regular);
+  });
+});
+
+function cardHTML(src){
+  return `
+  <div class="card">
+    <img src="${src}">
+    <div class="actions">
+      <button class="save" onclick="saveFav('${src}')">حفظ</button>
+      <button class="view" onclick="viewImg('${src}')">عرض</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- Viewer ---------- */
+function viewImg(src){
+  document.getElementById("viewerImg").src=src;
+  document.getElementById("viewer").style.display="flex";
+}
+
+/* ---------- Favorites ---------- */
+function saveFav(src){
+  if(!favs.includes(src)){
+    favs.push(src);
+    localStorage.setItem("favs",JSON.stringify(favs));
+    alert("تم الحفظ ⭐");
+  }
+}
+function openFav(){
+  const box=document.getElementById("favImages");
+  box.innerHTML="";
+  favs.forEach(src=>{
+    box.innerHTML+=`
+    <div class="card">
+      <img src="${src}">
+      <div class="actions">
+        <button class="view" onclick="viewImg('${src}')">عرض</button>
+      </div>
+    </div>`;
+  });
+  showPage("fav");
+}
+</script>
+
+</body>
+</html>
